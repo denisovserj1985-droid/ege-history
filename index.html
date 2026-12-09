@@ -309,11 +309,13 @@ const EGE=[
  ['e7','7','№7 Культура','test',2,'Памятники культуры и их авторы'],
  ['e8','8','№8 и №18 Великая Отечественная','test',1,'Даты, люди и карты войны'],
  ['e9','9–12','№9–12 Карты','cards',5,'Узнать карту, год, города, суждения'],
- ['e20','20','№20 Понятия','cards',2,'Объяснить смысл понятия']];
+ ['e13','13–15','№13–15 Источники','cards',6,'Вопросы к источникам демоверсии 2027 и всемирная история для №15'],
+ ['e20','20','№20 Понятия','cards',2,'Объяснить смысл понятия'],
+ ['e22','22','№22 Аргументы','cards',2,'Два аргумента в подтверждение точки зрения']];
 for(const [id,n,name,mode,pts,what,yrs] of EGE)SECS.push({id,grp:'e',virt:1,ege:n,name,mode,pts,what,yrs,q:'Вопрос',r:'Вопрос'});
 SECS.push({id:'m_exam',name:'Из пробника',grp:'m',virt:1,q:'Вопрос',r:'Вопрос'});
 // все 22 задания: что тренирует тренажёр
-const EGE_ALL=[['1','Даты (соответствие)',2,2,'e1'],['2','Хронология',1,2,'e2'],['3','Процессы и факты',2,1,'e3'],['4','Таблица',3,1,'e4'],['5','Деятели',2,2,'e5'],['6','Исторический источник',2,0],['7','Культура',2,2,'e7'],['8','Изображение (ВОВ)',1,1,'e8'],['9–10','Карта',2,2,'e9'],['11','Карта и текст',1,1,'e9'],['12','Суждения по карте',2,2,'e9'],['13–15','Источники (часть 2)',6,0],['16–17','Изображения (часть 2)',4,0],['18','Источники о ВОВ',3,1,'e8'],['19','Причины и следствия',3,0],['20','Понятия',2,1,'e20'],['21','Сравнение',3,0],['22','Аргументация',2,0]];
+const EGE_ALL=[['1','Даты (соответствие)',2,2,'e1'],['2','Хронология',1,2,'e2'],['3','Процессы и факты',2,1,'e3'],['4','Таблица',3,1,'e4'],['5','Деятели',2,2,'e5'],['6','Исторический источник',2,0],['7','Культура',2,2,'e7'],['8','Изображение (ВОВ)',1,1,'e8'],['9–10','Карта',2,2,'e9'],['11','Карта и текст',1,1,'e9'],['12','Суждения по карте',2,2,'e9'],['13–15','Источники (часть 2)',6,1,'e13'],['16–17','Изображения (часть 2)',4,0],['18','Источники о ВОВ',3,1,'e8'],['19','Причины и следствия',3,0],['20','Понятия',2,1,'e20'],['21','Сравнение',3,0],['22','Аргументация',2,1,'e22']];
 const GRP=s=>s.grp||'h';
 const secById=id=>SECS.find(x=>x.id===id);
 const PERIODS=[['all','Все',-1,9999],['p1','IX–XII вв.',0,1240],['p2','XIII–XV вв.',1240,1505],['p3','XVI–XVII вв.',1505,1689],['p4','XVIII в.',1689,1801],['p5','XIX в. – 1917',1801,1917],['p6','1917–1945',1917,1946],['p7','1946–1991',1946,1992],['p8','с 1992',1992,9999]];
@@ -368,7 +370,7 @@ function rebuildMix(){ITEMS.mix=SECS.filter(s=>s.id!=='mix'&&!s.ref&&!s.virt).fl
 rebuildMix();
 // Шпаргалка по обществознанию: soc.json, разделы добавляются сами
 function loadSoc(d,G='s'){if(!d||!d.secs)return;for(const x of d.secs){let s=secById(x.id);if(!s){s={id:x.id,grp:G};SECS.splice(SECS.findIndex(y=>y.grp==='m'),0,s)}Object.assign(s,{name:x.name,q:x.q,r:x.r,ref:x.ref?1:0});ITEMS[x.id]=x.items.map(([k,v,e],i)=>{const g=(k.match(/^([А-ЯЁ][^:?]{4,45}):/)||[])[1];const om=k.match(/[А-Яа-яЁё\-]+(?:\/[А-Яа-яЁё\-]+)+/);const op=om&&om[0].split('/').some(w=>w.toLowerCase()===v.toLowerCase())?om[0].split('/').map(w=>w.toLowerCase()===v.toLowerCase()?v:w.toLowerCase()):null;return {id:x.id+':'+i,sec:x.id,key:v,val:k,expl:e||'',year:null,grp:g||'',opts:op}});{const n={};for(const i of ITEMS[x.id])if(i.grp)n[i.grp]=(n[i.grp]||0)+1;for(const i of ITEMS[x.id])if(i.grp&&n[i.grp]<2)i.grp='';else if(i.grp)i.sg=1}}rebuildMix()}
-loadSoc(store.get('ege_soc',null));loadSoc(store.get('ege_rus',null),'r');
+loadSoc(store.get('ege_soc',null));loadSoc(store.get('ege_rus',null),'r');loadSoc(store.get('ege_hist',null),'h');
 
 /* ---------- состояние ---------- */
 let S=Object.assign({sec:'reign',per:'all',mode:'cards',rev:false,font:24,theme:'bw',lh:1.4,ls:0,ff:'golos',grades:4,goal:30,pause:3,rate:1,auto:false,unmute:true,voice:'',onlyBad:false},store.get('ege_s',{}));
@@ -390,10 +392,11 @@ const RX_CULT=/барокко|классицизм|модерн|авангард
 const RX_WW=/194[1-5]|Великой Отечественной|Великую Отечественную|Сталинград|блокад|Брестск|партизан|фронтом|таран|Паулюс|Курск|битв\S* за Москву|Берлин|Рейхстаг/i;
 function buildVirt(){
   const ww=i=>i.year!==null&&i.year>=1941&&i.year<=1945;
-  Object.assign(ITEMS,{e1:ITEMS.dates,e2:ITEMS.dates,e3:ITEMS.terms,e4:ITEMS.dates.concat(ITEMS.reign),e5:ITEMS.persons.concat(ITEMS.reign),
-    e7:ITEMS.persons.filter(i=>RX_CUL.test(i.val)).concat(ITEMS.dates.filter(i=>RX_CULD.test(i.val)),ITEMS.terms.filter(i=>RX_CULT.test(i.key))),
-    e8:ITEMS.dates.filter(ww).concat(ITEMS.persons.filter(i=>RX_WW.test(i.val)),ITEMS.terms.filter(i=>/194[1-5]/.test(i.val)),ITEMS.maps.filter(i=>i.grp==='Великая Отечественная и 1945 г.')),
-    e9:ITEMS.maps.concat(ITEMS.mapsHow),e20:ITEMS.terms});
+  const H=id=>ITEMS[id]||[]; // разделы из hist.json (подгружаются отдельно)
+  Object.assign(ITEMS,{e1:ITEMS.dates,e2:ITEMS.dates,e3:ITEMS.terms,e4:ITEMS.dates.concat(ITEMS.reign,H('h_p4')),e5:ITEMS.persons.concat(ITEMS.reign),
+    e7:ITEMS.persons.filter(i=>RX_CUL.test(i.val)).concat(ITEMS.dates.filter(i=>RX_CULD.test(i.val)),ITEMS.terms.filter(i=>RX_CULT.test(i.key)),H('h_aut')),
+    e8:ITEMS.dates.filter(ww).concat(ITEMS.persons.filter(i=>RX_WW.test(i.val)),ITEMS.terms.filter(i=>/194[1-5]/.test(i.val)),ITEMS.maps.filter(i=>i.grp==='Великая Отечественная и 1945 г.'),H('h_vovB'),H('h_vovG'),H('h_vovP')),
+    e9:ITEMS.maps.concat(ITEMS.mapsHow),e13:H('h_t13').concat(H('h_wh')),e20:ITEMS.terms.concat(H('h_t20')),e22:H('h_t22')});
   const byId=new Map(ITEMS.mix.map(i=>[i.id,i]));
   ITEMS.m_exam=PE.map(id=>byId.get(id)).filter(Boolean);
 }
@@ -1182,6 +1185,7 @@ if(EX&&!EX.done)xTimer();
 if(S.mode==='chrono'||S.mode==='match')next();else{cur=pick();render()}
 fetch('rus.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const fresh=JSON.stringify(d)!==JSON.stringify(store.get('ege_rus',null));store.set('ege_rus',d);loadSoc(d,'r');if(fresh&&GRP(sec())==='r')next();else renderChips()}).catch(()=>{});
 fetch('soc.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const fresh=JSON.stringify(d)!==JSON.stringify(store.get('ege_soc',null));store.set('ege_soc',d);loadSoc(d);if(fresh&&GRP(sec())==='s')next();else renderChips()}).catch(()=>{});
+fetch('hist.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const fresh=JSON.stringify(d)!==JSON.stringify(store.get('ege_hist',null));store.set('ege_hist',d);loadSoc(d,'h');buildVirt();if(fresh&&(GRP(sec())==='h'&&/^h_/.test(S.sec)||GRP(sec())==='e'))next();else renderChips()}).catch(()=>{});
 fetch('mistakes.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;const fresh=JSON.stringify(m)!==JSON.stringify(M);loadM(m);store.set('ege_m',m);if(fresh&&GRP(sec())!=='h')next();else renderChips()}).catch(()=>{});
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
