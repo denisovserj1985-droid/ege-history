@@ -393,10 +393,10 @@ const RX_WW=/194[1-5]|Великой Отечественной|Великую �
 function buildVirt(){
   const ww=i=>i.year!==null&&i.year>=1941&&i.year<=1945;
   const H=id=>ITEMS[id]||[]; // разделы из hist.json (подгружаются отдельно)
-  Object.assign(ITEMS,{e1:ITEMS.dates,e2:ITEMS.dates,e3:ITEMS.terms,e4:ITEMS.dates.concat(ITEMS.reign,H('h_p4')),e5:ITEMS.persons.concat(ITEMS.reign),
+  Object.assign(ITEMS,{e1:ITEMS.dates.concat(H('h_wh2')),e2:ITEMS.dates,e3:ITEMS.terms,e4:ITEMS.dates.concat(ITEMS.reign,H('h_p4')),e5:ITEMS.persons.concat(ITEMS.reign,H('h_cont')),
     e7:ITEMS.persons.filter(i=>RX_CUL.test(i.val)).concat(ITEMS.dates.filter(i=>RX_CULD.test(i.val)),ITEMS.terms.filter(i=>RX_CULT.test(i.key)),H('h_aut')),
     e8:ITEMS.dates.filter(ww).concat(ITEMS.persons.filter(i=>RX_WW.test(i.val)),ITEMS.terms.filter(i=>/194[1-5]/.test(i.val)),ITEMS.maps.filter(i=>i.grp==='Великая Отечественная и 1945 г.'),H('h_vovB'),H('h_vovG'),H('h_vovP')),
-    e9:ITEMS.maps.concat(ITEMS.mapsHow),e13:H('h_t13').concat(H('h_wh')),e20:ITEMS.terms.concat(H('h_t20')),e22:H('h_t22')});
+    e9:ITEMS.maps.concat(ITEMS.mapsHow,H('h_rtw')),e13:H('h_t13').concat(H('h_wh'),H('h_wh2')),e20:ITEMS.terms.concat(H('h_t20')),e22:H('h_t22')});
   const byId=new Map(ITEMS.mix.map(i=>[i.id,i]));
   ITEMS.m_exam=PE.map(id=>byId.get(id)).filter(Boolean);
 }
