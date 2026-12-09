@@ -310,12 +310,14 @@ const EGE=[
  ['e8','8','№8 и №18 Великая Отечественная','test',1,'Даты, люди и карты войны'],
  ['e9','9–12','№9–12 Карты','cards',5,'Узнать карту, год, города, суждения'],
  ['e13','13–15','№13–15 Источники','cards',6,'Вопросы к источникам демоверсии 2027 и всемирная история для №15'],
+ ['e19','19','№19 Причины и следствия','cards',3,'Причины и последствия событий'],
  ['e20','20','№20 Понятия','cards',2,'Объяснить смысл понятия'],
+ ['e21','21','№21 Сравнение','cards',3,'Тезис о сходстве или различии и два обоснования'],
  ['e22','22','№22 Аргументы','cards',2,'Два аргумента в подтверждение точки зрения']];
 for(const [id,n,name,mode,pts,what,yrs] of EGE)SECS.push({id,grp:'e',virt:1,ege:n,name,mode,pts,what,yrs,q:'Вопрос',r:'Вопрос'});
 SECS.push({id:'m_exam',name:'Из пробника',grp:'m',virt:1,q:'Вопрос',r:'Вопрос'});
 // все 22 задания: что тренирует тренажёр
-const EGE_ALL=[['1','Даты (соответствие)',2,2,'e1'],['2','Хронология',1,2,'e2'],['3','Процессы и факты',2,1,'e3'],['4','Таблица',3,1,'e4'],['5','Деятели',2,2,'e5'],['6','Исторический источник',2,0],['7','Культура',2,2,'e7'],['8','Изображение (ВОВ)',1,1,'e8'],['9–10','Карта',2,2,'e9'],['11','Карта и текст',1,1,'e9'],['12','Суждения по карте',2,2,'e9'],['13–15','Источники (часть 2)',6,1,'e13'],['16–17','Изображения (часть 2)',4,0],['18','Источники о ВОВ',3,1,'e8'],['19','Причины и следствия',3,0],['20','Понятия',2,1,'e20'],['21','Сравнение',3,0],['22','Аргументация',2,1,'e22']];
+const EGE_ALL=[['1','Даты (соответствие)',2,2,'e1'],['2','Хронология',1,2,'e2'],['3','Процессы и факты',2,1,'e3'],['4','Таблица',3,1,'e4'],['5','Деятели',2,2,'e5'],['6','Исторический источник',2,0],['7','Культура',2,2,'e7'],['8','Изображение (ВОВ)',1,1,'e8'],['9–10','Карта',2,2,'e9'],['11','Карта и текст',1,1,'e9'],['12','Суждения по карте',2,2,'e9'],['13–15','Источники (часть 2)',6,1,'e13'],['16–17','Изображения (часть 2)',4,0],['18','Источники о ВОВ',3,1,'e8'],['19','Причины и следствия',3,1,'e19'],['20','Понятия',2,1,'e20'],['21','Сравнение',3,1,'e21'],['22','Аргументация',2,1,'e22']];
 const GRP=s=>s.grp||'h';
 const secById=id=>SECS.find(x=>x.id===id);
 const PERIODS=[['all','Все',-1,9999],['p1','IX–XII вв.',0,1240],['p2','XIII–XV вв.',1240,1505],['p3','XVI–XVII вв.',1505,1689],['p4','XVIII в.',1689,1801],['p5','XIX в. – 1917',1801,1917],['p6','1917–1945',1917,1946],['p7','1946–1991',1946,1992],['p8','с 1992',1992,9999]];
@@ -393,10 +395,10 @@ const RX_WW=/194[1-5]|Великой Отечественной|Великую �
 function buildVirt(){
   const ww=i=>i.year!==null&&i.year>=1941&&i.year<=1945;
   const H=id=>ITEMS[id]||[]; // разделы из hist.json (подгружаются отдельно)
-  Object.assign(ITEMS,{e1:ITEMS.dates.concat(H('h_wh2')),e2:ITEMS.dates,e3:ITEMS.terms,e4:ITEMS.dates.concat(ITEMS.reign,H('h_p4')),e5:ITEMS.persons.concat(ITEMS.reign,H('h_cont')),
-    e7:ITEMS.persons.filter(i=>RX_CUL.test(i.val)).concat(ITEMS.dates.filter(i=>RX_CULD.test(i.val)),ITEMS.terms.filter(i=>RX_CULT.test(i.key)),H('h_aut')),
-    e8:ITEMS.dates.filter(ww).concat(ITEMS.persons.filter(i=>RX_WW.test(i.val)),ITEMS.terms.filter(i=>/194[1-5]/.test(i.val)),ITEMS.maps.filter(i=>i.grp==='Великая Отечественная и 1945 г.'),H('h_vovB'),H('h_vovG'),H('h_vovP')),
-    e9:ITEMS.maps.concat(ITEMS.mapsHow,H('h_rtw')),e13:H('h_t13').concat(H('h_wh'),H('h_wh2')),e20:ITEMS.terms.concat(H('h_t20')),e22:H('h_t22')});
+  Object.assign(ITEMS,{e1:ITEMS.dates.concat(H('h_wh2'),H('h_rD')),e2:ITEMS.dates,e3:ITEMS.terms,e4:ITEMS.dates.concat(ITEMS.reign,H('h_p4'),H('h_r4')),e5:ITEMS.persons.concat(ITEMS.reign,H('h_cont'),H('h_rP')),
+    e7:ITEMS.persons.filter(i=>RX_CUL.test(i.val)).concat(ITEMS.dates.filter(i=>RX_CULD.test(i.val)),ITEMS.terms.filter(i=>RX_CULT.test(i.key)),H('h_aut'),H('h_arch'),H('h_rC')),
+    e8:ITEMS.dates.filter(ww).concat(ITEMS.persons.filter(i=>RX_WW.test(i.val)),ITEMS.terms.filter(i=>/194[1-5]/.test(i.val)),ITEMS.maps.filter(i=>i.grp==='Великая Отечественная и 1945 г.'),H('h_vovB'),H('h_vovG'),H('h_vovP'),H('h_r18')),
+    e9:ITEMS.maps.concat(ITEMS.mapsHow,H('h_rtw')),e13:H('h_t13').concat(H('h_wh'),H('h_wh2')),e19:H('h_r19').concat(H('h_rom')),e20:ITEMS.terms.concat(H('h_t20'),H('h_r20')),e21:H('h_r21'),e22:H('h_t22').concat(H('h_r22'))});
   const byId=new Map(ITEMS.mix.map(i=>[i.id,i]));
   ITEMS.m_exam=PE.map(id=>byId.get(id)).filter(Boolean);
 }
