@@ -130,6 +130,8 @@ input[type=text],input[type=search],select{width:100%;font-size:1.05rem;padding:
 .ch{display:grid;gap:.75rem;margin-top:.6rem}
 .ch .nb{flex:none;display:inline-grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;border:2px solid var(--line);font-weight:800;font-size:.9em}
 .ch button.pk .nb{border:3px solid var(--gold);color:var(--gold)}
+.f5{margin-left:-.5rem;margin-right:-.5rem}.f5 button{cursor:pointer;gap:.55rem;padding:.5rem .55rem}.f5 .tx{flex:1;min-width:0}.f5 .nb{width:min(1.8em,2.6rem);height:min(1.8em,2.6rem)}.f5 .str{color:var(--gold);font-weight:800}
+.f5.wd button{align-items:center;font-weight:700;hyphens:none;-webkit-hyphens:none}.f5.wd .tx{font-size:1.3rem}.f5.wd .nb{width:min(1.8em,46px);height:min(1.8em,46px);font-size:min(.9em,24px)}.f5 .nw{white-space:nowrap}.f5 .hn{font-size:.7em;font-weight:600}.f5.wd .mark{font-size:max(.62em,.8rem)}.f5.wd small{font-size:max(.72em,.85rem)}.f5 small{margin-top:.35rem;color:inherit;overflow-wrap:anywhere}.f5.stk{margin-left:-1rem;margin-right:-1rem}.f5.stk button{flex-direction:column;align-items:stretch;gap:.2rem;padding:.4rem 10px}#bF5Ok,#bNext{padding-left:.3rem;padding-right:.3rem;font-size:min(1.05rem,9.2vw,38px)}
 .ch small,.mt small{display:block;color:var(--mute);font-weight:600;font-size:.8em}
 .mt{display:grid;gap:1rem;margin-top:.6rem}
 @media(min-width:900px){.mt{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}}
@@ -205,6 +207,7 @@ textarea{width:100%;min-height:7rem;font:inherit;font-size:.75rem;color:inherit;
   <section class="navs" id="secsBox"><h3 class="navh">Раздел</h3><nav id="secs" class="chips" aria-label="Раздел"></nav><div id="egeMap" hidden></div></section>
   <section class="navs"><h3 class="navh">Как учить</h3>
   <nav id="modes" class="chips" aria-label="Режим">
+    <button data-m="five" id="mFive" hidden>Пять вариантов</button>
     <button data-m="cards">Карточки</button>
     <button data-m="test">Тест</button>
     <button data-m="voice">Ответ голосом</button>
@@ -295,6 +298,9 @@ const SECS=[
  {id:'maps',name:'Карты',q:'Какая это карта?',r:'Как узнать эту карту?'},
  {id:'mapsHow',name:'Как узнать карту',q:'Как узнать эту карту?',r:'Какая это карта?'},
  {id:'mapsDiff',name:'Похожие карты',q:'Как отличить эти карты?',r:'Как отличить эти карты?',ref:1},
+ {id:'r5_acc',name:'Как на ЕГЭ: ударения (№ 4)',grp:'r',virt:1,five:'acc',q:'Где ударение?',r:'Какое слово?'},
+ {id:'r5_rul',name:'Как на ЕГЭ: правила',grp:'r',virt:1,five:'rul',q:'Вопрос',r:'К какому вопросу этот ответ?'},
+ {id:'r_w9',name:'Как на ЕГЭ: словарные слова (№ 9)',grp:'r',nomix:1,five:'w9',q:'Словарные и проверяемые слова',r:'Какое слово?'},
  {id:'m_rus',name:'Русский',grp:'m',q:'Вопрос',r:'К какому вопросу этот ответ?'},
  {id:'m_hist',name:'История',grp:'m',q:'Вопрос',r:'К какому вопросу этот ответ?'},
  {id:'m_soc',name:'Обществознание',grp:'m',q:'Вопрос',r:'К какому вопросу этот ответ?'},
@@ -340,7 +346,7 @@ const mapSrc=i=>MAP_NO.includes(i)?'':'maps/'+String(i).padStart(2,'0')+'.jpg';
 const mapImg=src=>'<div class="mapw"><img src="'+src+'" alt="Карта" class="map" data-zoom="'+src+'"><div class="mapbtns"><button type="button" class="zoom" data-neg="1">Негатив</button><button type="button" class="zoom" data-zoom="'+src+'">Увеличить</button></div></div>';
 const ITEMS={mix:[]};
 for(const s of SECS){
-  if(s.virt){ITEMS[s.id]=[];continue}
+  if(s.virt||s.nomix){ITEMS[s.id]=[];continue}
   if(s.grp==='m'||s.grp==='x'){if(!ITEMS[s.id])ITEMS[s.id]=[];continue}
   if(s.id==='maps'){
     ITEMS.maps=D.maps.map((m,i)=>{
@@ -368,10 +374,69 @@ for(const s of SECS){
     });
   }else ITEMS[s.id]=s.src.map(([k,v],i)=>{const y=(k.match(/\d{3,4}/)||[])[0];return {id:s.id+':'+i,sec:s.id,key:k,val:v,year:y?+y:null}});
 }
-function rebuildMix(){ITEMS.mix=SECS.filter(s=>s.id!=='mix'&&!s.ref&&!s.virt).flatMap(s=>ITEMS[s.id])}
+function rebuildMix(){ITEMS.mix=SECS.filter(s=>s.id!=='mix'&&!s.ref&&!s.virt&&!s.nomix).flatMap(s=>ITEMS[s.id]||[])}
+for(const k of ['r5_acc','r5_rul','r_w9'])ITEMS[k]=ITEMS[k]||[];
 rebuildMix();
 // Шпаргалка по обществознанию: soc.json, разделы добавляются сами
-function loadSoc(d,G='s'){if(!d||!d.secs)return;for(const x of d.secs){let s=secById(x.id);if(!s){s={id:x.id,grp:G};SECS.splice(SECS.findIndex(y=>y.grp==='m'),0,s)}Object.assign(s,{name:x.name,q:x.q,r:x.r,ref:x.ref?1:0});ITEMS[x.id]=x.items.map(([k,v,e],i)=>{const g=(k.match(/^([А-ЯЁ][^:?]{4,45}):/)||[])[1];const om=k.match(/[А-Яа-яЁё\-]+(?:\/[А-Яа-яЁё\-]+)+/);const op=om&&om[0].split('/').some(w=>w.toLowerCase()===v.toLowerCase())?om[0].split('/').map(w=>w.toLowerCase()===v.toLowerCase()?v:w.toLowerCase()):null;return {id:x.id+':'+i,sec:x.id,key:v,val:k,expl:e||'',year:null,grp:g||'',opts:op}});{const n={};for(const i of ITEMS[x.id])if(i.grp)n[i.grp]=(n[i.grp]||0)+1;for(const i of ITEMS[x.id])if(i.grp&&n[i.grp]<2)i.grp='';else if(i.grp)i.sg=1}}rebuildMix()}
+function loadSoc(d,G='s'){if(!d||!d.secs)return;for(const x of d.secs){let s=secById(x.id);if(!s){s={id:x.id,grp:G};SECS.splice(SECS.findIndex(y=>y.grp==='m'),0,s)}Object.assign(s,{name:x.name,q:x.q,r:x.r,ref:x.ref?1:0});ITEMS[x.id]=x.items.map(([k,v,e],i)=>{const g=(k.match(/^([А-ЯЁ][^:?]{4,45}):/)||[])[1];const om=k.match(/[А-Яа-яЁё\-]+(?:\/[А-Яа-яЁё\-]+)+/);const op=om&&om[0].split('/').some(w=>w.toLowerCase()===v.toLowerCase())?om[0].split('/').map(w=>w.toLowerCase()===v.toLowerCase()?v:w.toLowerCase()):null;return {id:x.id+':'+i,sec:x.id,key:v,val:k,expl:e||'',year:null,grp:g||'',opts:op}});{const n={};for(const i of ITEMS[x.id])if(i.grp)n[i.grp]=(n[i.grp]||0)+1;for(const i of ITEMS[x.id])if(i.grp&&n[i.grp]<2)i.grp='';else if(i.grp)i.sg=1}}rebuildMix();if(G==='r')build5(d)}
+/* ---------- «как на ЕГЭ»: пять вариантов, верных от 2 до 4 (ударения № 4, правила, словарные слова № 9) ---------- */
+let F5={acc:[],rul:[]},FV=null;
+function build5(d){if(d&&d.five&&d.five.acc&&d.five.rul)F5=d.five;
+  const acc=ITEMS.r_acc||[],by=new Map([].concat(ITEMS.r_orf||[],ITEMS.r_pun||[]).map(i=>[i.id,i]));
+  ITEMS.r5_acc=F5.acc.map(x=>acc[x[0]]).filter(Boolean);ITEMS.r5_rul=[...new Set(F5.rul.map(x=>x[0]))].map(id=>by.get(id)).filter(Boolean);
+  for(const i of ITEMS.r_w9||[])if(i.opts){const o=i.val.match(/\(([А-Я])\/([А-Я])\)\?$/);if(o)i.opts=[o[1],o[2]]}}
+const rnd=n=>Math.floor(Math.random()*n);
+/* порядок: сначала то, что пора повторить, потом новое, потом остальное */
+function order5(a){const now=Date.now(),k=i=>{const r=P[i.id];return !r?1:r.due<=now?0:2};return shuffle(a.slice()).sort((x,y)=>k(x)-k(y))}
+const root5=w=>w.toLowerCase().replace(/ё/g,'е').replace(/^(нена|на|об|пере|по|за|до)/,'').slice(0,4);
+function new5(){FV=null;const t=sec().five,a=order5(pool());if(!t||!a.length)return;
+  const n=2+rnd(3),ok=shuffle([0,1,2,3,4].map(i=>i<n)),rows=[];
+  if(t==='acc'){const bad=new Map(F5.acc.map(x=>['r_acc:'+x[0],x[1]])),seen=new Set();
+    for(const it of a.concat(order5(ITEMS[S.sec]))){if(rows.length===5)break;const r=root5(it.key);if(seen.has(r))continue;seen.add(r);const o=ok[rows.length];rows.push({its:[it],ok:o,t:o?it.key:bad.get(it.id),right:it.key})}}
+  else if(t==='rul'){const by=new Map();for(const x of F5.rul){if(!by.has(x[0]))by.set(x[0],[]);by.get(x[0]).push(x)}const seen=new Set();
+    for(const it of a.concat(order5(ITEMS[S.sec]))){if(rows.length===5)break;if(seen.has(it.id))continue;seen.add(it.id);const v=by.get(it.id),x=v[rnd(v.length)],o=ok[rows.length];rows.push({its:[it],ok:o,t:o?x[1]:x[2],right:x[1]})}}
+  else{const used=new Set(),all=a.concat(order5(ITEMS[S.sec])),word=i=>i.expl.split(/ \(| — /)[0],rt=i=>root5(word(i)).slice(0,3);
+    const take=f=>{const it=all.find(i=>!used.has(rt(i))&&f(i));if(it)used.add(rt(it));return it};
+    for(let k=0;k<5;k++){const f=take(i=>i.key!=='Я');if(!f)break;const same=i=>i.key===f.key,al=f.opts.find(x=>x!==f.key);let r;
+      if(ok[k])r=[f,take(same),take(same)];else r=[f,take(same),take(i=>i.key===al||(al==='И'||al==='Е')&&i.key==='Я')||take(i=>i.key!==f.key)];
+      if(r.some(x=>!x))break;rows.push({its:shuffle(r),ok:ok[k]})}}
+  if(rows.length===5)FV={t,rows,sel:new Set(),done:false}}
+const T5={acc:'Задание 4. Отметьте все слова, где ударение верное',rul:'Отметьте все верные утверждения',w9:'Задание 9. Отметьте ряды, где во всех трёх словах пропущена одна и та же буква'};
+const gap5=i=>i.val.replace(/^Какая буква: /,'').replace(/ \([А-Я]\/[А-Я]\)\?$/,'');
+const nw5=h=>{const[a,...b]=h.split(' (');return '<span class="nw">'+a+'</span>'+(b.length?' <span class="hn">('+b.join(' (')+'</span>':'')};
+const stress5=w=>nw5(esc(w).replace(/^([^(]*?)([А-ЯЁ])/,'$1<b class="str">$2</b>'));
+/* слово не рвётся: если не влезает в строку, номер встаёт над словом, а длинное слово немного уменьшается */
+function fit5(){const f=document.querySelector('.f5');if(!f)return;const ws=[...f.querySelectorAll('.nw')];const run=()=>{let m=1;for(const w of ws){w.style.fontSize='';const a=w.closest('.tx').clientWidth,b=w.offsetWidth;if(b>a){m=Math.min(m,a/b);w.style.fontSize=(a/b*.98).toFixed(3)+'em'}}return m};f.classList.remove('stk');if(run()<.93){f.classList.add('stk');run()}}
+addEventListener('resize',fit5);
+const syl=w=>{const b=w.split(' (')[0],k=b.search(/[А-ЯЁ]/);return (b.slice(0,k+1).match(/[аеёиоуыэюя]/gi)||[]).length};
+const ORD=['','первый','второй','третий','четвёртый','пятый','шестой'];
+const say5=r=>FV.t==='acc'?r.t.toLowerCase()+', ударение на '+ORD[syl(r.t)]+' слог':FV.t==='rul'?r.t:r.its.map(i=>i.expl.split(' — ')[0]).join(', ');
+const text5=()=>T5[FV.t]+'. '+FV.rows.map((r,i)=>(i+1)+': '+say5(r)).join('. ');
+function render5(){
+  if(!FV)return '<div class="card"><p class="q long">'+(S.onlyBad?'Ошибок здесь нет. Отлично!':'Задания загружаются. Если экран не меняется, проверьте интернет и откройте сайт ещё раз.')+'</p><div class="dock"></div></div>';
+  const D5=FV.done,w=FV.t==='acc';
+  let h='<div class="card"><div class="lab">'+T5[FV.t]+'. Верных ответов от 2 до 4.</div><div class="ch f5'+(FV.t!=='rul'?' wd':'')+'">';
+  h+=FV.rows.map((r,i)=>{const s=FV.sel.has(i),good=s===r.ok;let mk='',sm='';
+    if(D5){mk=good?(r.ok?'✓ Верно отмечено':'✓ Правильно не отмечено'):(r.ok?'✗ Нужно было отметить':'✗ Отмечать не нужно');
+      if(!r.ok&&r.right)sm='Правильно: '+(w?stress5(r.right):esc(r.right));
+      if(r.its.length>1)sm=r.its.map(x=>'<b class="str">'+x.key+'</b>: '+esc(x.expl)).join('<br>')}
+    const t=w?stress5(r.t):FV.t==='rul'?esc(r.t):r.its.map(x=>nw5(esc(gap5(x)))).join('<br>');
+    return '<button data-f="'+i+'" aria-pressed="'+s+'" class="'+(D5?(good?'okc':'noc'):s?'pk':'')+'"'+(D5?' tabindex="-1"':'')+'><span class="nb">'+(s?'✓':i+1)+'</span><span class="tx">'+(mk?'<span class="mark">'+(i+1)+'. '+mk+'</span>':'')+t+(sm?'<small>'+sm+'</small>':'')+'</span></button>'}).join('')+'</div>';
+  if(D5){const all=FV.rows.every((r,i)=>r.ok===FV.sel.has(i)),k=FV.rows.map((r,i)=>r.ok?i+1:'').join('');h+='<div class="fb '+(all?'ok">✓ Верно. Ответ: ':'no">✗ Есть ошибки. Правильный ответ: ')+k+'</div>'}
+  h+='<div class="row">'+btn('','bF5Say','Прочитать',SPK)+(D5?'':btn('mic','bF5Mic','Сказать номера',MIC))+'</div><div class="heard" id="heard"></div>';
+  return h+'<div class="dock"><div class="row">'+(D5?btn('pri','bNext','Дальше'):btn(FV.sel.size>1?'pri':'','bF5Ok','Проверить'))+'</div></div></div>'}
+function tap5(i){if(!FV||FV.done||!FV.rows[i])return;FV.sel.has(i)?FV.sel.delete(i):FV.sel.add(i);const y=scrollY;render();scrollTo(0,y)}
+function check5(){if(!FV||FV.done)return;if(FV.sel.size<2||FV.sel.size>4){toast('Отметьте от 2 до 4 вариантов');return}
+  FV.done=true;let all=true;FV.rows.forEach((r,i)=>{const g=r.ok===FV.sel.has(i);if(!g)all=false;r.its.forEach((it,j)=>j?(P[it.id]=schedule(P[it.id],g?3:1,Date.now())):gradeItem(it,g?3:1))});saveP();undo=null;render();
+  const e=document.querySelector('.f5 .noc')||document.querySelector('.fb');if(e)e.scrollIntoView({block:'center',behavior:'instant'});
+  sayAuto(all?'Верно!':'Есть ошибки. Правильный ответ: '+FV.rows.map((r,i)=>r.ok?i+1:0).filter(Boolean).join(', '))}
+const NUM5=['один|перв|раз','два|втор','три|трет','четыр|четв','пят'];
+function voice5(alts){const t=norm(alts[0]);
+  if(/провер|готово/.test(t)){check5();return}if(/повтор|прочитай/.test(t)){say(text5());return}if(/(^|\s)стоп|хватит/.test(t)){stopSay();return}
+  const s=new Set();for(const w of t.split(' ')){if(/^[1-5]+$/.test(w))for(const c of w)s.add(+c-1);else NUM5.forEach((r,i)=>{if(new RegExp('^('+r+')').test(w))s.add(i)})}
+  if(!s.size){toast('Не понял. Скажите номера, например: один, три, пять');return}
+  FV.sel=s;render();const m=[...s].sort().map(i=>i+1).join(', ');toast('Отмечено: '+m);say('Отмечено: '+m+'. Нажмите проверить.')}
+
 loadSoc(store.get('ege_soc',null));loadSoc(store.get('ege_rus',null),'r');loadSoc(store.get('ege_hist',null),'h');
 
 /* ---------- состояние ---------- */
@@ -457,7 +522,7 @@ function font(d){
   if(el&&document.contains(el))window.scrollBy(0,el.getBoundingClientRect().top-t0);
 }
 $('#fMinus').onclick=()=>font(-2);$('#fPlus').onclick=()=>font(2);
-function navSummary(){const mn={cards:'Карточки',test:'Тест',voice:'Ответ голосом',chrono:'Хронология',match:'Соответствие',list:'Справочник'}[S.mode];const open=!$('#nav').hidden;
+function navSummary(){const mn={cards:'Карточки',test:'Тест',voice:'Ответ голосом',chrono:'Хронология',match:'Соответствие',list:'Справочник',five:'Пять вариантов'}[S.mode];const open=!$('#nav').hidden;
   $('#navBtn').innerHTML='<span><b>'+esc(sec().name)+'</b> · '+mn+(S.rev?' · наоборот':'')+(S.onlyBad?' · только ошибки':'')+'</span><span class="chg">'+(open?'Свернуть':'Изменить')+'</span>';$('#navBtn').setAttribute('aria-expanded',open)}
 $('#navBtn').onclick=()=>{$('#nav').hidden=!$('#nav').hidden;navSummary()};
 $('#navDone').onclick=()=>{$('#nav').hidden=true;navSummary();keepCard()};
@@ -592,9 +657,10 @@ function gradeItem(it,g){
 }
 function grade(g){if(!cur)return;gradeItem(cur,g);recent.push(cur.id);if(recent.length>4)recent.shift()}
 function regradeLast(g){if(!undo)return;if(undo.prev)P[undo.id]=undo.prev;else delete P[undo.id];const it=findItem(undo.id);session.n--;if(it){const k=dayKey();DAYS[k]=Math.max(0,(DAYS[k]||1)-1);gradeItem(it,g)}}
-const findItem=id=>ITEMS.mix.find(i=>i.id===id);
+const findItem=id=>ITEMS.mix.find(i=>i.id===id)||ITEMS.r_w9.find(i=>i.id===id);
 
 /* ---------- тексты ---------- */
+const QS=i=>i.sec==='r_w9'&&!S.rev?'Какая буква пропущена: '+i.expl.split(' — ')[0]+'?':Q(i);
 const Q=i=>S.rev?i.key:i.val, A=i=>S.rev?i.val:i.key;
 const isMapQ=i=>!!(i&&i.img&&!i.how&&!S.rev);
 const QH=i=>i.qHtml?i.qHtml:i.how&&!S.rev?esc(i.val)+(i.img?mapImg(i.img):''):isMapQ(i)?mapImg(i.img):S.rev?esc(i.key):(i.valHtml||esc(i.val));
@@ -605,7 +671,7 @@ const ansS=i=>isMapQ(i)?i.key+'. '+i.val:A(i)+(!S.rev&&i.expl?'. '+i.expl:'');
 function head(){const s=secOf(cur);const pre=S.sec==='mix'?s.name+'. ':sec().ege?'Задание '+sec().ege+' · ':S.sec==='m_exam'?s.name+'. ':'';return '<div class="lab">'+esc(pre+(cur.src||label()))+'</div>'}
 const btn=(cls,id,txt,ic)=>'<button class="'+cls+(ic?' icon':'')+'" id="'+id+'">'+(ic||'')+txt+'</button>';
 const optText=()=>opts.map((o,i)=>'Вариант '+(i+1)+': '+A(o)).join('. ');
-const qText=()=>label()+(isMapQ(cur)?'':' '+Q(cur))+(S.mode==='test'&&opts.length?'. '+optText():'');
+const qText=()=>label()+(isMapQ(cur)?'':' '+QS(cur))+(S.mode==='test'&&opts.length?'. '+optText():'');
 // в вариантах-датах «гг.» лишнее: вопрос уже спрашивает про годы
 const optTxt=o=>{const a=A(o);return /^[\d\s,–-]+\s*гг?\.?$/.test(a)?a.replace(/\s*гг?\.?$/,''):a};
 const GN={1:'Забыл',2:'Трудно',3:'Хорошо',4:'Легко'};
@@ -710,6 +776,7 @@ function mtCheck(){
 /* ---------- экран ---------- */
 function next(){stopSay();revealed=false;answered=false;undo=null;hintOn=false;
   if(S.mode==='chrono'){newChrono();render();if(CH&&S.auto)chSay();return}
+  if(S.mode==='five'){new5();render();if(FV&&S.auto)say(text5());return}
   if(S.mode==='match'){newMatch();render();if(MT&&S.auto)say(mtText());return}
   cur=pick();render();if(cur&&S.auto&&S.mode!=='list'&&!hf)say(qText())}
 function gradeButtons(){
@@ -718,11 +785,13 @@ function gradeButtons(){
 }
 function render(){lstop();
   if(sec().ref&&!['cards','list'].includes(S.mode)){S.mode='cards';saveS();if(!cur||cur.sec!==S.sec)cur=pick()}
+  if(S.mode==='five'&&!sec().five){S.mode='cards';saveS();cur=pick()}
   renderChips();renderStats();
   const st=$('#stage');
   if(S.mode==='list'){renderList();return}
   if(S.mode==='chrono'){st.innerHTML=renderChrono();bind();return}
   if(S.mode==='match'){st.innerHTML=renderMatch();bind();return}
+  if(S.mode==='five'){st.innerHTML=render5();bind();fit5();return}
   if(!cur){st.innerHTML='<div class="card"><p class="q long">'+(S.onlyBad?'Ошибок здесь нет. Отлично!':S.sec==='m_exam'?'Ошибок из пробника пока нет. Пройдите пробник — ошибки появятся здесь.':GRP(sec())==='m'?'По этому предмету ошибок пока нет. Они появятся здесь, когда папа пришлёт скриншоты.':'Здесь пока ничего нет.')+'</p><div class="dock"></div></div>';return}
   const qs=Q(cur);
   let h='<div class="card">'+head()+'<div class="q'+(qs.length>90&&!isMapQ(cur)&&!cur.qHtml?' long':'')+(S.mode==='cards'&&!revealed&&!cur.img&&!cur.qHtml?' tap':'')+'">'+QH(cur)+'</div>';
@@ -753,7 +822,7 @@ function render(){lstop();
 }
 function bind(){
   const on=(id,f)=>{const e=document.getElementById(id);if(e)e.onclick=f};
-  on('bSay',()=>say(revealed||(answered&&S.mode==='voice')?label()+' '+Q(cur)+'. Ответ: '+A(cur):qText()));
+  on('bSay',()=>say(revealed||(answered&&S.mode==='voice')?label()+' '+QS(cur)+'. Ответ: '+A(cur):qText()));
   on('bShow',reveal);on('bNext',next);
   on('bHint',()=>{hintOn=true;render();sayAuto('Найдите на карте: '+(cur.markers||cur.hint1))});
   document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{grade(+b.dataset.g);next()});
@@ -771,6 +840,8 @@ function bind(){
   document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>chTap(+b.dataset.c));
   document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>mtQ(+b.dataset.q));
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>mtA(+b.dataset.a));
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>tap5(+b.dataset.f));
+  on('bF5Ok',check5);on('bF5Say',()=>FV&&say(text5()));on('bF5Mic',()=>listen(a=>a&&FV&&!FV.done&&voice5(a)));
   on('bMtCheck',mtCheck);on('bMtSay',()=>say(mtText()));
   on('toDates',()=>{S.sec='dates';S.per='all';saveS();next()});
   on('bChUndo',()=>{if(CH&&CH.pick.length){CH.pick.pop();render()}});
@@ -831,7 +902,7 @@ function runHF(){
   if(!hf)return;
   cur=pick();answered=false;revealed=false;hintOn=false;render();if(!cur){hf=false;return}
   let tries=0;const gap=()=>setTimeout(runHF,S.pause*1000);
-  const ask=()=>say(label()+' '+Q(cur),()=>{if(hf)hear()});
+  const ask=()=>say(label()+' '+QS(cur),()=>{if(hf)hear()});
   const hear=()=>listen((a,err)=>{
     if(!hf)return;
     if(!a){if(['not-allowed','nosr','service-not-allowed','audio-capture'].includes(err)){hf=false;render();return}if(++tries<2){say('Не расслышал. Повторите ответ.',()=>hf&&hear());return}answered='no';grade(1);render();say('Правильный ответ: '+A(cur),gap);return}
@@ -879,10 +950,11 @@ function renderChips(){
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>goSec(b.dataset.s));
   const ps=$('#perSel');if(ps)ps.onchange=()=>{S.per=ps.value;recent=[];saveS();next()};
   document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===S.mode));
-  $('#revBtn').classList.toggle('on',S.rev);
+  $('#revBtn').classList.toggle('on',S.rev);$('#mFive').hidden=!sec().five;$('#revBtn').hidden=!!sec().five;
 }
 // переход в раздел; у разделов «по заданию ЕГЭ» сразу включается подходящий режим
 function goSec(id){const was=S.sec;S.sec=id;S.per='all';recent=[];hf=false;const s=sec();
+  if(s.five){if(S.mode!=='five')S.pm=S.mode;S.mode='five';S.rev=false}else if(S.mode==='five')S.mode=S.pm||'cards';
   if(s.ege){S.mode=s.mode;S.rev=s.id==='e20'}else if(was==='e20')S.rev=false;
   saveS();if(S.mode==='list'){stopSay();render()}else next()}
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;hf=false;saveS();if(S.mode==='list'){stopSay();render()}else next()});
@@ -1179,12 +1251,13 @@ document.addEventListener('keydown',e=>{
     else if(revealed&&/^[1-4]$/.test(e.key)){const n=+e.key;const g=S.grades===2?(n===1?1:3):n;grade(g);next()}
   }
   else if(S.mode==='test'){if(!answered&&/^[1-4]$/.test(e.key))choose(+e.key-1);else if(answered&&e.key==='Enter')next()}
+  else if(S.mode==='five'&&FV){if(!FV.done&&/^[1-5]$/.test(e.key))tap5(+e.key-1);else if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('button'))){FV.done?next():check5()}}
   else if((S.mode==='voice'||S.mode==='chrono'||S.mode==='match')&&e.key==='Enter'&&$('#bNext'))next();
 });
 
 applyLook();
 if(EX&&!EX.done)xTimer();
-if(S.mode==='chrono'||S.mode==='match')next();else{cur=pick();render()}
+if(S.mode==='chrono'||S.mode==='match'||S.mode==='five')next();else{cur=pick();render()}
 fetch('rus.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const fresh=JSON.stringify(d)!==JSON.stringify(store.get('ege_rus',null));store.set('ege_rus',d);loadSoc(d,'r');if(fresh&&GRP(sec())==='r')next();else renderChips()}).catch(()=>{});
 fetch('soc.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const fresh=JSON.stringify(d)!==JSON.stringify(store.get('ege_soc',null));store.set('ege_soc',d);loadSoc(d);if(fresh&&GRP(sec())==='s')next();else renderChips()}).catch(()=>{});
 fetch('hist.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;const fresh=JSON.stringify(d)!==JSON.stringify(store.get('ege_hist',null));store.set('ege_hist',d);loadSoc(d,'h');buildVirt();if(fresh&&(GRP(sec())==='h'&&/^h_/.test(S.sec)||GRP(sec())==='e'))next();else renderChips()}).catch(()=>{});
