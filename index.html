@@ -125,6 +125,7 @@ input[type=text],input[type=search],select{width:100%;font-size:1.05rem;padding:
 .list button.now{border:4px solid var(--gold)}
 #lplay{width:100%;margin-top:.6rem}
 #lplay.playing{position:sticky;top:.4rem;z-index:5;background:var(--bg);border-color:var(--gold)}
+.list.long button[data-id]{content-visibility:auto;contain-intrinsic-size:auto 5rem}
 .list button{text-align:left;font-weight:500;font-size:1rem;display:block;width:100%;overflow-wrap:anywhere}
 .list b{font-weight:800}
 .ch{display:grid;gap:.75rem;margin-top:.6rem}
@@ -920,11 +921,14 @@ function lstop(){if(lrun.on){lrun.id++;lrun.on=false;stopSay()}const b=$('#lplay
 function renderList(){
   const st=$('#stage');const prev=$('#srch')?$('#srch').value:'';
   st.innerHTML='<div class="card"><input type="search" id="srch" aria-label="Поиск" placeholder="Поиск: слово, имя или год" value="'+esc(prev)+'"><button id="lplay" class="pri">▶ Слушать всё подряд</button><div id="lres" class="list"></div></div>';
-  let a=[];const lineT=i=>i.id.startsWith('m:')||i.how||/^[sr]_/.test(i.sec)?i.val+'. '+i.key:i.key+'. '+i.val;
+  let a=[];const w9=i=>i.sec==='r_w9'&&!!i.expl; // задание 9: слово с пропуском и буква, вслух — слово целиком
+  const lineT=i=>w9(i)?i.expl.replace(' — ','. ')+'. Буква '+i.key:i.id.startsWith('m:')||i.how||/^[sr]_/.test(i.sec)?i.val+'. '+i.key:i.key+'. '+i.val;
+  const acc=i=>i.sec==='r_acc'&&i.val.replace(/^Где ударение: |\?$/g,'').toLowerCase().replace(/ё/g,'е')===i.key.toLowerCase().replace(/ё/g,'е'); // в справочнике ударений не повторяем вопрос
   const draw=()=>{
-    lstop();const q=norm($('#srch').value);const all=pool();const num=new Map(all.map((x,k)=>[x.id,k+1]));a=all.filter(i=>!q||norm(i.key+' '+i.val).includes(q));
-    $('#lres').innerHTML='<p class="note">Найдено: '+a.length+(a.length>150?', показаны первые 150':'')+'. Нажмите на строку, чтобы прослушать.</p>'+a.slice(0,150).map(i=>{const m=i.id.startsWith('m:')||i.how||/^[sr]_/.test(i.sec);return '<button data-id="'+i.id+'"><b>'+num.get(i.id)+'. '+esc(m?i.val:i.key)+'</b>'+(i.img?'<span class="mapw"><img src="'+i.img+'" alt="Карта" class="map" loading="lazy"><span class="zoom" data-zoom="'+i.img+'">Увеличить</span></span>'+esc(m?i.key:i.val):' — '+esc(m?i.key:i.val))+'</button>'}).join('');
-    document.querySelectorAll('#lres button').forEach(b=>b.onclick=()=>{const k=a.findIndex(x=>x.id===b.dataset.id);if(lrun.on)lplay(k);else{lstop();say(lineT(a[k]))}});
+    lstop();const q=norm($('#srch').value);const all=pool();const num=new Map(all.map((x,k)=>[x.id,k+1]));a=all.filter(i=>!q||norm(i.key+' '+i.val+(w9(i)?' '+i.expl:'')).includes(q));$('#lres').classList.toggle('long',a.length>700);
+    $('#lres').innerHTML='<p class="note">Найдено: '+a.length+'. Нажмите на строку, чтобы прослушать.</p>'+a.map(i=>{const m=i.id.startsWith('m:')||i.how||/^[sr]_/.test(i.sec);return '<button data-id="'+i.id+'"><b>'+num.get(i.id)+'. '+esc(acc(i)?i.key:w9(i)?i.val.replace(/^Какая буква: | \([^)]*\)\?$/g,''):m?i.val:i.key)+'</b>'+(acc(i)?'':i.img?'<span class="mapw"><img src="'+i.img+'" alt="Карта" class="map" loading="lazy"><span class="zoom" data-zoom="'+i.img+'">Увеличить</span></span>'+esc(m?i.key:i.val):' — '+esc(m?i.key:i.val))+'</button>'}).join('')+(a.length>8?'<p class="note">Конец списка, всего '+a.length+'.</p><button id="ltop" class="pri">↑ Наверх, к поиску</button>':'');
+    document.querySelectorAll('#lres button[data-id]').forEach(b=>b.onclick=()=>{const k=a.findIndex(x=>x.id===b.dataset.id);if(lrun.on)lplay(k);else{lstop();say(lineT(a[k]))}});
+    if($('#ltop'))$('#ltop').onclick=()=>$('#srch').scrollIntoView({block:'center',behavior:'instant'});
   };
   // «Слушать всё подряд»: читает строки по очереди, текущая обведена; повторное нажатие — стоп
   const lplay=k=>{lstop();const t=++lrun.id;lrun.on=true;const btn=$('#lplay');btn.textContent='■ Остановить';btn.classList.add('playing');
